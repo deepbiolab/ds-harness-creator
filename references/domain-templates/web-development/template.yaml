@@ -53,15 +53,25 @@ template:
 
   # Skills Available
   skills:
-    - feature-plan
-    - api-design
-    - change-request
-    - refactor
-    - code-review
-    - regression-test
-    - release
-    - deploy-check
-    - hotfix
+    # Session Management (from base/progress)
+    session:
+      - start
+      - checkpoint
+      - resume
+      - onboard-codebase
+    # Development Workflows
+    development:
+      - feature-plan
+      - api-design
+      - change-request
+      - refactor
+    # Quality & Release
+    quality:
+      - code-review
+      - regression-test
+      - release
+      - deploy-check
+      - hotfix
 
   # Hooks
   hooks:
