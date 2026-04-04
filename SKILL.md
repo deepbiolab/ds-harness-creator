@@ -77,13 +77,35 @@ Generate a customized Claude Code harness framework for your project with Anthro
 | New project (0→1) | Full brainstorm |
 | Analysis unclear | Supplementary questions |
 
-### 4. Generate Harness
+### 4. Generate Harness (Parallel Execution)
 
-Combine components:
+**Use subagents to generate components in parallel for speed:**
+
+```
+User confirms generation
+        │
+        ├─► Subagent 1: Core agents (planner, generator, evaluator)
+        │
+        ├─► Subagent 2: Evaluation system (skills, templates, docs)
+        │
+        ├─► Subagent 3: Progress system (skills, hooks, templates)
+        │
+        ├─► Subagent 4: Safety system (hooks, rules, docs)
+        │
+        ├─► Subagent 5: Multi-project support (if monorepo/microservices)
+        │
+        ├─► Subagent 6: Domain templates (web-development or custom)
+        │
+        └─► Main thread: Integrate results + generate settings.json
+```
+
+**Combine components:**
 1. **Required** (all projects): Core agents, progress system, safety
 2. **Optional** (architecture-specific): Multi-project support
 3. **Domain-specific**: Web-development template
 4. **Custom**: User-specified additions
+
+**Why parallel?** Sequential generation is slow. Parallel subagents reduce generation time significantly while maintaining quality through isolated contexts.
 
 ### 5. Post-Generation Guidance
 
