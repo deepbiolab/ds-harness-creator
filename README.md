@@ -1,5 +1,7 @@
 # Harness Creator
 
+English | [中文](README_CN.md)
+
 > Generate a customized Claude Code harness framework for your project with Anthropic's proven multi-agent architecture.
 
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
