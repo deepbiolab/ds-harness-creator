@@ -1,6 +1,6 @@
-# 为什么你的 AI 助手总说"完成了"但其实没完成？
+# Anthropic Harness 架构实战：一键部署到你的 Claude Code 项目
 
-> 一个来自 Anthropic 的解决方案：GAN 启发的多智能体架构
+> GAN 启发的多智能体协作，让 AI 不再"自欺欺人"
 
 ---
 
