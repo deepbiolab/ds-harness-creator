@@ -1,0 +1,113 @@
+# Web Development Domain Template Configuration
+# Primary template for web application development projects
+
+template:
+  name: web-development
+  version: 1.0.0
+  description: "Full-stack web application development with coordinated multi-agent workflow"
+  author: Dev Squad
+
+  # Technology Stack
+  tech_stack:
+    frontend:
+      frameworks: [React, Vue]
+      languages: [TypeScript, JavaScript]
+      styling: [CSS, Tailwind, Styled Components]
+    backend:
+      frameworks: [FastAPI, Flask]
+      languages: [Python]
+      api_style: REST
+    database:
+      primary: PostgreSQL
+      cache: Redis
+      orm: SQLAlchemy
+    messaging:
+      primary: Pulsar
+      fallback: RabbitMQ
+    deployment:
+      containerization: Docker
+      orchestration: Docker Compose
+      ci_cd: GitHub Actions
+
+  # Agent Hierarchy
+  hierarchy:
+    top_tier:
+      - architect-lead
+    mid_tier:
+      - frontend-lead
+      - backend-lead
+    specialist_tier:
+      - frontend-dev
+      - api-dev
+      - database-dev
+      - devops-dev
+
+  # Coordination Model
+  coordination:
+    type: hierarchical
+    rules:
+      - vertical_delegation: true  # Leads delegate to Specialists
+      - horizontal_consultation: true  # Same-tier agents may consult
+      - conflict_escalation: architect-lead  # Lead conflicts go to architect
+      - cross_domain_changes: require_explicit_delegation
+
+  # Skills Available
+  skills:
+    - feature-plan
+    - api-design
+    - change-request
+    - refactor
+    - code-review
+    - regression-test
+    - release
+    - deploy-check
+    - hotfix
+
+  # Hooks
+  hooks:
+    pre_commit:
+      - validate-frontend.sh
+      - validate-api.sh
+
+  # Rules by Path Scope
+  rules:
+    frontend: rules/frontend-code.md
+    api: rules/api-code.md
+    service: rules/service-code.md
+    database: rules/database-code.md
+    test: rules/test-code.md
+    docker: rules/docker-code.md
+
+  # Templates
+  templates:
+    - api-spec.md
+    - service-spec.md
+    - db-schema.md
+    - adr.md
+
+  # Evaluation Criteria
+  evaluation:
+    frontend: evaluation/frontend-criteria.md
+    backend: evaluation/backend-criteria.md
+    api: evaluation/api-criteria.md
+
+  # Project Structure
+  structure:
+    directories:
+      - src/frontend
+      - src/backend
+      - migrations
+      - tests
+      - docs/api
+      - docs/architecture
+      - docker
+      - scripts
+      - production/session-state
+      - production/session-logs
+
+  # Git Workflow
+  git:
+    workflow: trunk_based
+    main_branch: main
+    feature_prefix: feature/
+    hotfix_prefix: hotfix/
