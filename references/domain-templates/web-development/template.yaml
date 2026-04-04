@@ -29,8 +29,8 @@ template:
       orchestration: Docker Compose
       ci_cd: GitHub Actions
 
-  # Agent Hierarchy
-  hierarchy:
+  # Agent Hierarchy (8 total agents)
+  agents:
     top_tier:
       - architect-lead
     mid_tier:
@@ -40,6 +40,7 @@ template:
       - frontend-dev
       - api-dev
       - database-dev
+      - messaging-dev
       - devops-dev
 
   # Coordination Model
@@ -51,49 +52,76 @@ template:
       - conflict_escalation: architect-lead  # Lead conflicts go to architect
       - cross_domain_changes: require_explicit_delegation
 
-  # Skills Available
+  # Skills Available (16 total)
   skills:
-    # Session Management (from base/progress)
+    # Session Management (4)
     session:
       - start
       - checkpoint
       - resume
       - onboard-codebase
-    # Development Workflows
+    # Development Workflows (5)
     development:
       - feature-plan
       - api-design
+      - db-migrate
       - change-request
       - refactor
-    # Quality & Release
+    # Quality (3)
     quality:
       - code-review
       - regression-test
+      - tech-debt
+    # Release (4)
+    release:
       - release
       - deploy-check
       - hotfix
+      - incident
 
-  # Hooks
+  # Hooks (8 total)
   hooks:
-    pre_commit:
+    validation:
       - validate-frontend.sh
       - validate-api.sh
+      - validate-docker.sh
+      - validate-migration.sh
+      - validate-push.sh
+    session:
+      - session-start.sh
+      - session-stop.sh
+    maintenance:
+      - pre-compact.sh
 
-  # Rules by Path Scope
+  # Rules by Path Scope (7 total)
   rules:
     frontend: rules/frontend-code.md
     api: rules/api-code.md
     service: rules/service-code.md
     database: rules/database-code.md
-    test: rules/test-code.md
+    messaging: rules/messaging-code.md
     docker: rules/docker-code.md
+    test: rules/test-code.md
 
-  # Templates
+  # Documentation
+  docs:
+    - coding-standards.md
+    - coordination-map.md
+    - coordination-rules.md
+    - context-management.md
+    - directory-structure.md
+    - templates-guide.md
+
+  # Templates (6 total)
   templates:
-    - api-spec.md
-    - service-spec.md
-    - db-schema.md
-    - adr.md
+    docs_templates:
+      - adr.md
+      - api-spec.md
+      - database-schema.md
+      - message-spec.md
+      - service-spec.md
+    root_templates:
+      - db-schema.md
 
   # Evaluation Criteria
   evaluation:
