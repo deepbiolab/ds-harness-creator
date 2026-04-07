@@ -1,151 +1,112 @@
 # Web Development Domain Template Configuration
-# Primary template for web application development projects
 
 template:
   name: web-development
   version: 1.0.0
-  description: "Full-stack web application development with coordinated multi-agent workflow"
-  author: Dev Squad
+  description: "Full-stack web application development with React/Vue/FastAPI"
+  author: Harness Creator
 
-  # Technology Stack
-  tech_stack:
-    frontend:
-      frameworks: [React, Vue]
-      languages: [TypeScript, JavaScript]
-      styling: [CSS, Tailwind, Styled Components]
-    backend:
-      frameworks: [FastAPI, Flask]
-      languages: [Python]
-      api_style: REST
-    database:
-      primary: PostgreSQL
-      cache: Redis
-      orm: SQLAlchemy
-    messaging:
-      primary: Pulsar
-      fallback: RabbitMQ
-    deployment:
-      containerization: Docker
-      orchestration: Docker Compose
-      ci_cd: GitHub Actions
+  # Detection rules for auto-matching
+  detection:
+    files:
+      - "package.json"
+      - "tsconfig.json"
+      - "pyproject.toml"
+      - "requirements.txt"
+    directories:
+      - "src/frontend/"
+      - "src/backend/"
+      - "src/components/"
+      - "src/api/"
+      - "migrations/"
+    dependencies:
+      - "react"
+      - "vue"
+      - "fastapi"
+      - "flask"
+      - "express"
+    keywords:
+      - "web"
+      - "frontend"
+      - "backend"
+      - "api"
+      - "fullstack"
 
-  # Agent Hierarchy (8 total agents)
-  agents:
-    top_tier:
-      - architect-lead
-    mid_tier:
-      - frontend-lead
-      - backend-lead
-    specialist_tier:
-      - frontend-dev
-      - api-dev
-      - database-dev
-      - messaging-dev
-      - devops-dev
+  # Core agents (fixed for all harnesses)
+  core_agents:
+    - planner
+    - generator
+    - evaluator
+    - architect-lead
 
-  # Coordination Model
-  coordination:
-    type: hierarchical
-    rules:
-      - vertical_delegation: true  # Leads delegate to Specialists
-      - horizontal_consultation: true  # Same-tier agents may consult
-      - conflict_escalation: architect-lead  # Lead conflicts go to architect
-      - cross_domain_changes: require_explicit_delegation
+  # Domain specialists (adjustable by user)
+  specialists:
+    - name: frontend-dev
+      source: ./specialists/frontend-dev.yaml
+      default: true
+    - name: api-dev
+      source: ./specialists/api-dev.yaml
+      default: true
+    - name: database-dev
+      source: ./specialists/database-dev.yaml
+      default: true
+    - name: devops-dev
+      source: ./specialists/devops-dev.yaml
+      default: false  # Optional
 
-  # Skills Available (16 total)
+  # Domain-specific skills
   skills:
-    # Session Management (4)
-    session:
-      - start
-      - checkpoint
-      - resume
-      - onboard-codebase
-    # Development Workflows (5)
-    development:
-      - feature-plan
-      - api-design
-      - db-migrate
-      - change-request
-      - refactor
-    # Quality (3)
-    quality:
-      - code-review
-      - regression-test
-      - tech-debt
-    # Release (4)
-    release:
-      - release
-      - deploy-check
-      - hotfix
-      - incident
+    - name: feature-plan
+      description: "Coordinate full feature development across frontend, backend, database"
+    - name: api-design
+      description: "Design RESTful API endpoints and contracts"
+    - name: db-migrate
+      description: "Database migration workflow"
+    - name: code-review
+      description: "Architecture and quality code review"
 
-  # Hooks (8 total)
-  hooks:
-    validation:
-      - validate-frontend.sh
-      - validate-api.sh
-      - validate-docker.sh
-      - validate-migration.sh
-      - validate-push.sh
-    session:
-      - session-start.sh
-      - session-stop.sh
-    maintenance:
-      - pre-compact.sh
-
-  # Rules by Path Scope (7 total)
+  # Domain-specific rules (path-scoped)
   rules:
-    frontend: rules/frontend-code.md
-    api: rules/api-code.md
-    service: rules/service-code.md
-    database: rules/database-code.md
-    messaging: rules/messaging-code.md
-    docker: rules/docker-code.md
-    test: rules/test-code.md
+    - name: frontend-code
+      scope: "src/frontend/**"
+      file: ./rules/frontend-code.md
+    - name: api-code
+      scope: "src/backend/api/**"
+      file: ./rules/api-code.md
+    - name: database-code
+      scope: "migrations/**|src/backend/models/**"
+      file: ./rules/database-code.md
 
-  # Documentation
-  docs:
-    - coding-standards.md
-    - coordination-map.md
-    - coordination-rules.md
-    - context-management.md
-    - directory-structure.md
-    - templates-guide.md
-
-  # Templates (6 total)
-  templates:
-    docs_templates:
-      - adr.md
-      - api-spec.md
-      - database-schema.md
-      - message-spec.md
-      - service-spec.md
-    root_templates:
-      - db-schema.md
-
-  # Evaluation Criteria
+  # Domain-specific evaluation criteria
   evaluation:
-    frontend: evaluation/frontend-criteria.md
-    backend: evaluation/backend-criteria.md
-    api: evaluation/api-criteria.md
+    - name: frontend-criteria
+      description: "Frontend quality evaluation"
+      file: ./evaluation/frontend-criteria.md
+    - name: backend-criteria
+      description: "Backend API quality evaluation"
+      file: ./evaluation/backend-criteria.md
+    - name: api-criteria
+      description: "API design evaluation"
+      file: ./evaluation/api-criteria.md
 
-  # Project Structure
+  # Generated project structure
   structure:
     directories:
-      - src/frontend
-      - src/backend
+      - src/frontend/components
+      - src/frontend/pages
+      - src/frontend/hooks
+      - src/backend/api
+      - src/backend/services
+      - src/backend/models
       - migrations
-      - tests
-      - docs/api
-      - docs/architecture
-      - docker
-      - scripts
-      - production/session-state
-      - production/session-logs
+      - tests/frontend
+      - tests/backend
 
-  # Git Workflow
-  git:
-    workflow: trunk_based
-    main_branch: main
-    feature_prefix: feature/
-    hotfix_prefix: hotfix/
+  # Integration points
+  integration:
+    events:
+      - UserAuthenticatedEvent
+      - DataUpdatedEvent
+    interfaces:
+      - IAuthService
+      - IDataService

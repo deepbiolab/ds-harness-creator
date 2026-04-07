@@ -1,14 +1,14 @@
 ---
 name: harness-creator
-description: "Generate customized .claude/ harness framework with multi-agent architecture (Planner→Generator→Evaluator). TRIGGER when user wants to set up AI-assisted development structure, create a new project harness, add structure to existing projects, or mentions 'harness', 'scaffold', 'framework setup'. Supports single/monorepo/microservices with sprint contracts, evaluation criteria, and context reset protocol."
+description: "Generate customized .claude/ harness framework with Fusion Architecture (GAN-inspired + Domain Specialists). TRIGGER when user wants to set up AI-assisted development structure, create a new project harness, add structure to existing projects, or mentions 'harness', 'scaffold', 'framework setup'. Supports all domains through template + dynamic generation."
 argument-hint: "[target-directory]"
 user-invocable: true
-allowed-tools: Read, Glob, Grep, Write, Edit, Bash, WebSearch
+allowed-tools: Read, Glob, Grep, Write, Edit, Bash, WebSearch, Agent
 ---
 
 # Harness Creator
 
-Generate a customized Claude Code harness framework for your project with Anthropic's proven multi-agent architecture.
+Generate a customized Claude Code harness framework for your project with Fusion Architecture: GAN-inspired multi-agent system + Domain Specialists.
 
 ## Quick Start
 
@@ -23,24 +23,42 @@ Generate a customized Claude Code harness framework for your project with Anthro
 
 ---
 
-## Core Architecture
+## Fusion Architecture
 
-### Multi-Agent System (GAN-inspired)
+### Core Pattern: GAN-Inspired Multi-Agent
 
 ```
 ┌─────────────┐     ┌─────────────┐     ┌─────────────┐
 │   Planner   │ ──► │  Generator  │ ──► │  Evaluator  │
 │  (Plans)    │     │ (Implements)│     │  (Grades)   │
-└─────────────┘     └─────────────┘     └─────────────┘
+└─────────────┘     └──────┬──────┘     └─────────────┘
+                           │
+                    spawns specialists
+                           │
+              ┌────────────┼────────────┐
+              ▼            ▼            ▼
+        ┌──────────┐ ┌──────────┐ ┌──────────┐
+        │ frontend │ │   api    │ │ database │
+        │   -dev   │ │   -dev   │ │   -dev   │
+        └──────────┘ └──────────┘ └──────────┘
 ```
 
 **Why separate agents?** Models cannot reliably evaluate their own work. They praise mediocre output and skip edge cases. Separation enables objective quality assessment.
+
+### Three Layers
+
+| Layer | Agents | Responsibility |
+|-------|--------|----------------|
+| **Decision** | Planner, architect-lead | Product & Architecture decisions |
+| **Execution** | Generator, [domain]-dev | Implement features |
+| **Evaluation** | Evaluator | Test and grade implementation |
 
 ### Key Components
 
 | Component | Purpose |
 |-----------|---------|
 | **Sprint Contract** | Negotiate "done" criteria before implementation |
+| **Domain Specialists** | Specialized implementation agents per domain |
 | **Evaluation Criteria** | Convert subjective judgments to gradable standards |
 | **Context Reset** | Structured handoffs for long-running tasks |
 
@@ -66,48 +84,83 @@ Generate a customized Claude Code harness framework for your project with Anthro
 - Architecture: `services/` → microservices, `apps/` + `packages/` → monorepo
 - Tech stack: Read dependencies from config files
 - Module boundaries: Detect `src/`, `apps/`, `packages/`
+- **Domain type: Match against domain templates**
 
 **Generate analysis report** → User confirms or adjusts
 
-### 3. Select Generation Path
+### 3. Domain Detection (NEW in v2.0)
 
-| Condition | Path |
-|-----------|------|
-| Analysis clear + matches template | Quick customization |
-| New project (0→1) | Full brainstorm |
-| Analysis unclear | Supplementary questions |
+```
+Analyze project structure
+        │
+        ▼
+┌─────────────────────────────────────┐
+│ Match against domain templates:     │
+│                                     │
+│ • web-development   (frontend+api+db)│
+│ • game-development  (gameplay+gfx+audio)│
+│ • data-science      (ml+data+analysis)│
+│ • mobile-app        (ios+android)│
+│ • ...                               │
+└─────────────────────────────────────┘
+        │
+        ├─────────────┬─────────────┐
+        ▼             ▼             ▼
+   Matchfound    No match      User specifies
+        │             │             │
+        ▼             ▼             ▼
+   Use template   Dynamic gen   Custom config
+```
 
-### 4. Generate Harness (Parallel Execution)
+### 4. Specialist Selection
+
+```
+检测到项目类型: Game Development (Unity)
+
+推荐的配置:
+
+核心 Agents (固定):
+  Planner        - 产品规划
+  Generator      - 协调执行 (+Agent工具)
+  Evaluator      - 评估实现
+  architect-lead - 架构决策
+
+Specialists (可调整):
+  [√] gameplay-dev    游戏逻辑、机制、AI
+  [√] graphics-dev    渲染、shader、特效
+  [√] audio-dev       音效、音乐系统
+  [ ] physics-dev     物理模拟、碰撞检测
+  [√] ui-dev          游戏UI、HUD、菜单
+
+操作:
+  A) 直接使用推荐
+  B) 调整选择
+  C) 添加自定义 specialist
+  D) 查看详情
+```
+
+### 5. Generate Harness (Parallel Execution)
 
 **Use subagents to generate components in parallel for speed:**
 
 ```
-User confirms generation
+User confirms generation│
+        ├─► Subagent 1: Core agents (planner, generator, evaluator, architect-lead)
         │
-        ├─► Subagent 1: Core agents (planner, generator, evaluator)
+        ├─► Subagent 2: Domain specialists (from template or dynamic)
         │
-        ├─► Subagent 2: Evaluation system (skills, templates, docs)
+        ├─► Subagent 3: Evaluation system (skills, templates, docs)
         │
-        ├─► Subagent 3: Progress system (skills, hooks, templates)
+        ├─► Subagent 4: Progress system (skills, hooks, templates)
         │
-        ├─► Subagent 4: Safety system (hooks, rules, docs)
+        ├─► Subagent 5: Safety system (hooks, rules, docs)
         │
-        ├─► Subagent 5: Multi-project support (if monorepo/microservices)
-        │
-        ├─► Subagent 6: Domain templates (web-development or custom)
+        ├─► Subagent 6: Domain-specific skills and rules
         │
         └─► Main thread: Integrate results + generate settings.json
 ```
 
-**Combine components:**
-1. **Required** (all projects): Core agents, progress system, safety
-2. **Optional** (architecture-specific): Multi-project support
-3. **Domain-specific**: Web-development template
-4. **Custom**: User-specified additions
-
-**Why parallel?** Sequential generation is slow. Parallel subagents reduce generation time significantly while maintaining quality through isolated contexts.
-
-### 5. Post-Generation Guidance
+### 6. Post-Generation Guidance
 
 ```
 ✅ Harness generated at [target-dir]/.claude/
@@ -120,42 +173,82 @@ Next steps:
 
 ---
 
-## File References
+## Domain Template System
 
-**Core agents:**
-- @references/base/core/agents/planner.md
-- @references/base/core/agents/generator.md
-- @references/base/core/agents/evaluator.md
+### Template Location
 
-**Sprint contract:**
-- @references/base/core/skills/sprint-contract/SKILL.md
-- @references/base/core/templates/sprint-contract.md
+```
+domain-templates/
+├── web-development/      # Web应用模板│   ├── template.yaml
+│   └── specialists/
+│       ├── frontend-dev.yaml
+│       ├── api-dev.yaml
+│       ├── database-dev.yaml
+│       └── devops-dev.yaml
+│
+├── game-development/     # 游戏开发模板
+│   ├── template.yaml
+│   └── specialists/
+│       ├── gameplay-dev.yaml
+│       ├── graphics-dev.yaml
+│       ├── audio-dev.yaml
+│       └── ui-dev.yaml
+│
+├── data-science/         # 数据科学模板│   └── ...
+│
+└── _dynamic/             # 动态生成│   ├── specialist-template.yaml
+    └── detection-rules.yaml
+```
 
-**Progress system:**
-- @references/base/progress/skills/start/SKILL.md
-- @references/base/progress/skills/checkpoint/SKILL.md
-- @references/base/progress/skills/resume/SKILL.md
-- @references/base/progress/templates/handoff-artifact.md
+### Template Structure (template.yaml)
 
-**Evaluation:**
-- @references/base/evaluator/skills/evaluate-feature/SKILL.md
-- @references/base/evaluator/templates/evaluation-criteria.md
+```yaml
+template:
+  name: game-development
+  version: 1.0.0
+  
+  # Detection rules
+  detection:
+    files: ["*.unity", "*.gd"]
+    directories: ["Assets/", "Scripts/"]
+    keywords: ["game", "unity"]
+  
+  # Core agents (fixed)
+  core_agents:
+    - planner
+    - generator
+    - evaluator
+    - architect-lead
+  
+  # Domain specialists
+  specialists:
+    - name: gameplay-dev
+      source: ./specialists/gameplay-dev.yaml
+    - name: graphics-dev
+      source: ./specialists/graphics-dev.yaml
+```
 
-**Brainstorm phases:**
-- @references/brainstorm/phase-1-discovery.md
-- @references/brainstorm/phase-2-vision.md
-- @references/brainstorm/phase-3-tech.md
-- @references/brainstorm/phase-4-architecture.md
-- @references/brainstorm/phase-5-customize.md
-- @references/brainstorm/phase-6-confirm.md
+### Specialist Definition
 
-**Domain templates:**
-- @references/domain-templates/web-development/template.yaml
+```yaml
+name: gameplay-dev
+description: "Specialist for gameplay logic"
 
-**Customizer generators:**
-- @references/customizer/agent-generator.md
-- @references/customizer/skill-generator.md
-- @references/customizer/criteria-generator.md
+delegation:
+  mode: spawned_by_generator
+  contract_required: true
+
+domain_scope:
+  directories:
+    - "Scripts/Gameplay/"
+    - "Scripts/AI/"responsibilities:
+  - Implement game mechanics
+  - Create state machines
+  - Implement AI behavior
+
+anti_patterns:
+  - "Don't put rendering code in gameplay scripts"
+```
 
 ---
 
@@ -167,60 +260,35 @@ Next steps:
 │   ├── settings.json
 │   ├── agents/
 │   │   ├── planner.md
-│   │   ├── generator.md
+│   │   ├── generator.md          # + Agent 工具
 │   │   ├── evaluator.md
-│   │   └── [domain-specific]
+│   │   ├── architect-lead.md
+│   │   └── [domain]-dev.md        # 领域 specialist
 │   ├── skills/
-│   │   ├── start/SKILL.md
-│   │   ├── checkpoint/SKILL.md
-│   │   ├── resume/SKILL.md
-│   │   ├── sprint-contract/SKILL.md
-│   │   └── [domain-specific]
+│   │   ├── start/
+│   │   ├── checkpoint/
+│   │   ├── resume/
+│   │   ├── sprint-contract/
+│   │   └── [domain-specific]/     # 领域特定 skills
 │   ├── hooks/
 │   ├── rules/
 │   ├── evaluation/
 │   └── docs/
 ├── production/
 │   ├── session-state/
-│   │   ├── active.md
-│   │   └── handoffs/
 │   └── session-logs/
 └── CLAUDE.md
 ```
 
 ---
 
-## Decision Flow
-
-```
-/harness-creator [target-dir]
-       │
-       ├─ Parse arguments → Get target directory
-       │
-       ├─ Analyze directory
-       │     ├─ Has code? → Auto-analyze → Report
-       │     └─ Empty? → Ask: New or import?
-       │
-       ├─ Select path
-       │     ├─ Clear → Quick customization
-       │     ├─ New (0→1) → Full brainstorm
-       │     └─ Unclear → Supplementary questions
-       │
-       ├─ Generate harness
-       │     └─ Combine base + domain + custom
-       │
-       └─ Show guidance
-```
-
----
-
-## Key Principles (from Anthropic)
+## Key Principles
 
 1. **Generator-Evaluator Separation**: Never the same agent
 2. **Sprint Contract First**: Negotiate "done" before building
-3. **Context Reset**: Use handoff artifacts for long tasks
-4. **Concrete Criteria**: Convert subjective to gradable
-5. **Tune the Evaluator**: Skeptical prompting, few-shot examples
+3. **Domain Specialists**: Delegated by Generator, specialized implementation
+4. **Context Reset**: Use handoff artifacts for long tasks
+5. **Concrete Criteria**: Convert subjective to gradable
 
 ---
 
