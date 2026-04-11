@@ -24,25 +24,7 @@ Harness Creator is a meta-framework that generates customized `.claude/` harness
 
 ---
 
-## Fusion Architecture
-
-### Core Pattern (GAN-Inspired)
-
-```
-┌─────────────┐     ┌─────────────┐     ┌─────────────┐
-│   Planner   │ ──► │  Generator  │ ──► │  Evaluator  │
-│  (Plans)    │     │ (Implements)│     │  (Grades)   │
-└─────────────┘     └──────┬──────┘     └─────────────┘
-                           │
-                    spawns specialists
-                           │
-              ┌────────────┼────────────┐
-              ▼            ▼            ▼
-        ┌──────────┐ ┌──────────┐ ┌──────────┐
-        │[domain]  │ │[domain]  │ │[domain]  │
-        │  -dev    │ │  -dev    │ │  -dev    │
-        └──────────┘ └──────────┘ └──────────┘
-```
+![Fusion Architecture](images/fusion-architecture.svg)
 
 ### Three Layers
 
