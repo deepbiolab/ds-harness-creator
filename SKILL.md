@@ -1,297 +1,154 @@
 ---
-name: harness-creator
-description: "Generate customized .claude/ harness framework with Fusion Architecture (GAN-inspired + Domain Specialists). TRIGGER when user wants to set up AI-assisted development structure, create a new project harness, add structure to existing projects, or mentions 'harness', 'scaffold', 'framework setup'. Supports all domains through template + dynamic generation."
+name: ds-harness-creator
+description: "Generate a Data Science Experiment Harness (.claude/) for a DS/ML project: a four-layer, experiment-driven agent framework (Hypothesis -> Experiment -> Coding loops + a Knowledge base). TRIGGER when the user wants to set up AI-assisted structure for a data-science / ML / research project, mentions 'experiment harness', 'ML harness', 'scaffold DS project', or wants agents to run experiments and accumulate knowledge."
 argument-hint: "[target-directory]"
 user-invocable: true
 allowed-tools: Read, Glob, Grep, Write, Edit, Bash, WebSearch, Agent
 ---
 
-# Harness Creator
+# DS Experiment Harness Creator
 
-Generate a customized Claude Code harness framework for your project with Fusion Architecture: GAN-inspired multi-agent system + Domain Specialists.
+Generate a customized Claude Code harness for a **data science / ML** project. Unlike a
+software harness (asset = code, validator = test suite), a DS harness treats **experimental
+knowledge** as the asset and a **scientific-validity review** as the validator.
 
 ## Quick Start
 
 ```
-/harness-creator [target-dir]
+/ds-harness-creator [target-dir]
 ```
 
-- **With argument**: Use specified directory
-- **Without argument**: Ask for target directory
-- **New project (0→1)**: Full brainstorm flow
-- **Existing project (1→N)**: Auto-analyze and quick setup
+- **With argument**: use the specified directory
+- **Without argument**: ask for the target directory
+- **New project (0→1)**: brainstorm the goal, datasets, and metric, then scaffold
+- **Existing project (1→N)**: auto-detect layout and set up around it
 
 ---
 
-## Fusion Architecture
-
-### Core Pattern: GAN-Inspired Multi-Agent
+## What it generates: the four-layer Experiment Harness
 
 ```
-┌─────────────┐     ┌─────────────┐     ┌─────────────┐
-│   Planner   │ ──► │  Generator  │ ──► │  Evaluator  │
-│  (Plans)    │     │ (Implements)│     │  (Grades)   │
-└─────────────┘     └──────┬──────┘     └─────────────┘
-                           │
-                    spawns specialists
-                           │
-              ┌────────────┼────────────┐
-              ▼            ▼            ▼
-        ┌──────────┐ ┌──────────┐ ┌──────────┐
-        │ frontend │ │   api    │ │ database │
-        │   -dev   │ │   -dev   │ │   -dev   │
-        └──────────┘ └──────────┘ └──────────┘
+Business Goal
+   │
+   ▼
+Hypothesis Loop (days)      ← human + agent; agent proposes, human approves what runs
+   │
+   ▼
+Experiment Loop (hours)     ← auto on approved experiments; gated by a validity review
+   │
+   ▼
+Agent Coding Loop (minutes) ← fully automatic (write → run → fix → metrics)
+   │
+   ▼
+Knowledge Loop (weeks)      ← lineage DAG + lessons learned; the memory feeding hypotheses
 ```
 
-**Why separate agents?** Models cannot reliably evaluate their own work. They praise mediocre output and skip edge cases. Separation enables objective quality assessment.
+| Layer | Cadence | Autonomy | Stop condition |
+|-------|---------|----------|----------------|
+| Agent Coding Loop | minutes | Auto | Code runs & `metrics.json` emitted; or N retries → escalate |
+| Experiment Loop | hours | Auto on approval | Evaluated **and** Reviewer verdict VALID/VALID_WITH_CAVEATS |
+| Hypothesis Loop | days | **Human-in-the-loop** | Human approves experiments; hypothesis Supported/Refuted or plan exhausted |
+| Knowledge Loop | weeks | Human-curated | Continuous; lessons promoted on sign-off |
 
-### Three Layers
+Full architecture: `references/domain-templates/data-science/docs/experiment-harness.md`.
 
-| Layer | Agents | Responsibility |
-|-------|--------|----------------|
-| **Decision** | Planner, architect-lead | Product & Architecture decisions |
-| **Execution** | Generator, [domain]-dev | Implement features |
-| **Evaluation** | Evaluator | Test and grade implementation |
+### Agents (6)
 
-### Key Components
+| Agent | Layer | Role |
+|-------|-------|------|
+| `hypothesis-planner` | L3 | Error analysis → ranked falsifiable hypotheses → experiment plan (proposes only) |
+| `coding-agent` | L1 | Implements one approved experiment; spawns DS specialists |
+| `runner` | L1/L2 | Launch / monitor / retry / collect — no manual SSH |
+| `evaluator` | L2 | Metrics, statistical comparison, error analysis, report |
+| `reviewer` | L2 | **Validity gate** — leakage / CV / CI / seed / metric → VALID or INVALID |
+| `knowledge` | L4 | Lineage DAG + knowledge base of lessons |
 
-| Component | Purpose |
-|-----------|---------|
-| **Sprint Contract** | Negotiate "done" criteria before implementation |
-| **Domain Specialists** | Specialized implementation agents per domain |
-| **Evaluation Criteria** | Convert subjective judgments to gradable standards |
-| **Context Reset** | Structured handoffs for long-running tasks |
+Specialists spawned by `coding-agent`: `data-engineer`, `ml-engineer`, `data-analyst`.
+
+### Skills (experiment lifecycle)
+
+`/hypothesis` → `/new-experiment` → `/run-experiment` → `/evaluate-experiment` →
+`/review-experiment` → `/knowledge-update`, plus base `start` / `checkpoint` / `resume`.
+
+**Why the Generator and Evaluator/Reviewer are separate agents:** a model cannot reliably
+grade its own work — it praises mediocre output and skips edge cases (here: leakage, weak CV,
+lucky seeds). Separation is what makes the metric and the validity verdict trustworthy.
 
 ---
 
 ## Workflow
 
-### 1. Parse Arguments
-
-- Validate target path
-- Ask user if not provided:
-  ```
-  Where should I generate the harness?
-  A) Current directory: .
-  B) Specify path: [input]
-  C) Create new project: [name]
-  ```
-
-### 2. Analyze Target Directory
-
-**Auto-detect:**
-- Project type: `package.json` → Node.js, `pyproject.toml` → Python
-- Architecture: `services/` → microservices, `apps/` + `packages/` → monorepo
-- Tech stack: Read dependencies from config files
-- Module boundaries: Detect `src/`, `apps/`, `packages/`
-- **Domain type: Match against domain templates**
-
-**Generate analysis report** → User confirms or adjusts
-
-### 3. Domain Detection (NEW in v2.0)
-
+### 1. Parse arguments
+Validate the target path; if not provided, ask:
 ```
-Analyze project structure
-        │
-        ▼
-┌─────────────────────────────────────┐
-│ Match against domain templates:     │
-│                                     │
-│ • web-development   (frontend+api+db)│
-│ • game-development  (gameplay+gfx+audio)│
-│ • data-science      (ml+data+analysis)│
-│ • mobile-app        (ios+android)│
-│ • ...                               │
-└─────────────────────────────────────┘
-        │
-        ├─────────────┬─────────────┐
-        ▼             ▼             ▼
-   Matchfound    No match      User specifies
-        │             │             │
-        ▼             ▼             ▼
-   Use template   Dynamic gen   Custom config
+Where should I generate the harness?
+A) Current directory: .
+B) Specify path: [input]
+C) New project: [name]
 ```
 
-### 4. Specialist Selection
+### 2. Analyze the target
+Auto-detect DS signals (see `data-science/template.yaml` → `detection`):
+`*.ipynb`, `pyproject.toml`/`requirements.txt`, `experiment.yaml`, dirs like `notebooks/`,
+`experiments/`, `src/ml/`, `pipelines/`, `data/`, and deps like `torch`, `scikit-learn`,
+`mlflow`, `optuna`, `hydra-core`. Produce an analysis report → user confirms.
 
+For a new project, briefly brainstorm: **business goal, dataset(s), primary metric, CV
+structure** (grouped? temporal?) — these seed the first `experiment.yaml` and the leaderboard.
+
+### 3. Select specialists
 ```
-检测到项目类型: Game Development (Unity)
+Detected: Data Science / ML project
 
-推荐的配置:
+Core agents (fixed): hypothesis-planner, coding-agent, runner, evaluator, reviewer, knowledge
 
-核心 Agents (固定):
-  Planner        - 产品规划
-  Generator      - 协调执行 (+Agent工具)
-  Evaluator      - 评估实现
-  architect-lead - 架构决策
+Specialists (adjustable):
+  [√] data-engineer   data/feature pipelines, leakage prevention
+  [√] ml-engineer     model + training + experiments
+  [√] data-analyst    exploratory & error analysis, reporting
+  [ ] mlops-dev       deployment/serving (optional — outside the core experiment loop)
 
-Specialists (可调整):
-  [√] gameplay-dev    游戏逻辑、机制、AI
-  [√] graphics-dev    渲染、shader、特效
-  [√] audio-dev       音效、音乐系统
-  [ ] physics-dev     物理模拟、碰撞检测
-  [√] ui-dev          游戏UI、HUD、菜单
-
-操作:
-  A) 直接使用推荐
-  B) 调整选择
-  C) 添加自定义 specialist
-  D) 查看详情
+A) Use recommended   B) Adjust   C) Add custom
 ```
 
-### 5. Generate Harness (Parallel Execution)
+### 4. Generate the harness (parallel)
+Use subagents to write components in parallel from
+`references/domain-templates/data-science/`:
+- Agents (6) → `.claude/agents/`
+- Experiment skills (6) + base progress skills → `.claude/skills/`
+- Rules (`experiment-code`, `data-code`, `notebook-code`) → `.claude/rules/`
+- Evaluation criteria (model / pipeline / validity) → `.claude/evaluation/`
+- Templates (experiment.yaml, report, review, leaderboard, lineage, hypothesis-plan, kb) → `.claude/templates/`
+- Docs (experiment-harness, oss-references, rollout) → `.claude/docs/`
+- Safety hooks + base settings → `.claude/hooks/`, `.claude/settings.json`
+- Project dirs: `experiments/`, `knowledge/`, `data/{raw,processed}`, `notebooks/`, `src/{ml,data}/`
 
-**Use subagents to generate components in parallel for speed:**
-
-```
-User confirms generation│
-        ├─► Subagent 1: Core agents (planner, generator, evaluator, architect-lead)
-        │
-        ├─► Subagent 2: Domain specialists (from template or dynamic)
-        │
-        ├─► Subagent 3: Evaluation system (skills, templates, docs)
-        │
-        ├─► Subagent 4: Progress system (skills, hooks, templates)
-        │
-        ├─► Subagent 5: Safety system (hooks, rules, docs)
-        │
-        ├─► Subagent 6: Domain-specific skills and rules
-        │
-        └─► Main thread: Integrate results + generate settings.json
-```
-
-### 6. Post-Generation Guidance
-
+### 5. Post-generation guidance
 ```
 ✅ Harness generated at [target-dir]/.claude/
 
 Next steps:
-1. cd [target-dir]
-2. claude
-3. Run /start
+1. cd [target-dir] && claude
+2. Set your business goal, then run /hypothesis
+3. Approve experiments → /new-experiment → /run-experiment → /evaluate → /review → /knowledge
+   (Recommended adoption order: docs/rollout.md — stand up the Reviewer gate before automating.)
 ```
 
 ---
 
-## Domain Template System
+## Key principles
 
-### Template Location
-
-```
-domain-templates/
-├── web-development/      # Web应用模板│   ├── template.yaml
-│   └── specialists/
-│       ├── frontend-dev.yaml
-│       ├── api-dev.yaml
-│       ├── database-dev.yaml
-│       └── devops-dev.yaml
-│
-├── game-development/     # 游戏开发模板
-│   ├── template.yaml
-│   └── specialists/
-│       ├── gameplay-dev.yaml
-│       ├── graphics-dev.yaml
-│       ├── audio-dev.yaml
-│       └── ui-dev.yaml
-│
-├── data-science/         # 数据科学模板│   └── ...
-│
-└── _dynamic/             # 动态生成│   ├── specialist-template.yaml
-    └── detection-rules.yaml
-```
-
-### Template Structure (template.yaml)
-
-```yaml
-template:
-  name: game-development
-  version: 1.0.0
-  
-  # Detection rules
-  detection:
-    files: ["*.unity", "*.gd"]
-    directories: ["Assets/", "Scripts/"]
-    keywords: ["game", "unity"]
-  
-  # Core agents (fixed)
-  core_agents:
-    - planner
-    - generator
-    - evaluator
-    - architect-lead
-  
-  # Domain specialists
-  specialists:
-    - name: gameplay-dev
-      source: ./specialists/gameplay-dev.yaml
-    - name: graphics-dev
-      source: ./specialists/graphics-dev.yaml
-```
-
-### Specialist Definition
-
-```yaml
-name: gameplay-dev
-description: "Specialist for gameplay logic"
-
-delegation:
-  mode: spawned_by_generator
-  contract_required: true
-
-domain_scope:
-  directories:
-    - "Scripts/Gameplay/"
-    - "Scripts/AI/"responsibilities:
-  - Implement game mechanics
-  - Create state machines
-  - Implement AI behavior
-
-anti_patterns:
-  - "Don't put rendering code in gameplay scripts"
-```
-
----
-
-## Generated Harness Structure
-
-```
-<target-dir>/
-├── .claude/
-│   ├── settings.json
-│   ├── agents/
-│   │   ├── planner.md
-│   │   ├── generator.md          # + Agent 工具
-│   │   ├── evaluator.md
-│   │   ├── architect-lead.md
-│   │   └── [domain]-dev.md        # 领域 specialist
-│   ├── skills/
-│   │   ├── start/
-│   │   ├── checkpoint/
-│   │   ├── resume/
-│   │   ├── sprint-contract/
-│   │   └── [domain-specific]/     # 领域特定 skills
-│   ├── hooks/
-│   ├── rules/
-│   ├── evaluation/
-│   └── docs/
-├── production/
-│   ├── session-state/
-│   └── session-logs/
-└── CLAUDE.md
-```
-
----
-
-## Key Principles
-
-1. **Generator-Evaluator Separation**: Never the same agent
-2. **Sprint Contract First**: Negotiate "done" before building
-3. **Domain Specialists**: Delegated by Generator, specialized implementation
-4. **Context Reset**: Use handoff artifacts for long tasks
-5. **Concrete Criteria**: Convert subjective to gradable
+1. **Experiment-driven**: the unit of work is an experiment (`experiment.yaml`), not a script.
+2. **Validity gate before automation**: the Reviewer (leakage/CV/CI/seed) is the cheap,
+   reliable validator — the DS analogue of a passing test suite. Nothing is `Supported` without it.
+3. **Human owns hypotheses**: the agent proposes and executes; the human approves what runs.
+4. **Knowledge compounds**: lineage DAG + KB turn finished experiments into reusable knowledge,
+   not 50 forgotten folders.
+5. **Generator ≠ Evaluator**: never the same agent.
 
 ---
 
 ## Reference
 
-Design based on [Anthropic: Harness Design for Long-Running Apps](https://www.anthropic.com/engineering/harness-design-long-running-apps)
+- Andrew Ng, *The Batch* — three nested loops for building software (the starting framework).
+- [Anthropic: Harness Design for Long-Running Apps](https://www.anthropic.com/engineering/harness-design-long-running-apps)

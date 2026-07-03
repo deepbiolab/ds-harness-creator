@@ -1,260 +1,143 @@
-# Harness Creator
+# DS Harness Creator（数据科学实验 Harness 生成器）
 
 [English](README.md) | 中文
 
-> 一键生成定制化 Claude Code harness 框架，融合架构：GAN 启发的多智能体系统 + 领域专家
+> 为你的数据科学 / ML 项目生成一套**实验驱动的 Experiment Harness**（`.claude/`）——一个四层
+> 的 agent 框架。它的核心资产是**实验知识**，验证器是**科学有效性审查**，而不是测试套件。
 
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Claude Code](https://img.shields.io/badge/Claude%20Code-Compatible-purple.svg)](https://claude.ai)
 
 ---
 
-## 什么是 Harness Creator？
+## 为什么数据科学需要一套不同的 Harness？
 
-Harness Creator 是一个元框架，用于生成定制化的 `.claude/` harness 结构，实现 AI 辅助开发。它基于 Anthropic 的最佳实践，采用增强的融合架构。
+Andrew Ng 的三层嵌套循环（agentic coding · developer feedback · external feedback）源自
+**软件工程**：目标是*代码正确*，廉价可信的验证器是**测试套件**。而数据科学的目标不同——是
+*知识发现 + 模型性能 + 可靠的实验结论*。真正的瓶颈不是写代码，而是**验证假设**；验证器也不是
+“测试通过”——一个漂亮的指标可能是幻觉（数据泄漏、幸运随机种子、错误的交叉验证）。
 
-### 核心特性
-
-- **融合架构**：GAN 启发的核心 + 领域专家系统
-- **一键生成**：自动检测项目类型和领域
-- **领域模板**：预定义的 Web、游戏、数据科学等模板
-- **动态生成**：支持任意新领域
-- **Sprint Contract**：实现前协商"完成"标准
-- **Context Reset**：长时间任务的结构化交接
+因此本 Harness 把三层重塑为**四层**，并把验证器换成**科学审查**（泄漏 / CV 设计 / 置信区间 /
+种子稳定性）。核心资产从*代码*转向*实验知识*。
 
 ---
 
-![Fusion Architecture](images/fusion-architecture.svg)
+## 四层结构
 
-### 三层分工
+```
+业务目标 (Business Goal)
+   │
+   ▼
+假设循环 Hypothesis Loop（天）    ← 人与 agent 协作；agent 只提议，人批准跑哪些实验
+   │
+   ▼
+实验循环 Experiment Loop（小时）  ← 对已批准的实验自动执行；由有效性审查把关
+   │
+   ▼
+编码循环 Agent Coding Loop（分钟）← 完全自动（写 → 跑 → 修 → 出指标）
+   │
+   ▼
+知识循环 Knowledge Loop（周）     ← 实验谱系 DAG + 经验沉淀；反哺假设循环的记忆
+```
 
-| 层级 | Agent | 职责 |
-|------|-------|------|
-| **决策层** | Planner, architect-lead | 产品和架构决策 |
-| **执行层** | Generator, [domain]-dev | 实现功能 |
-| **评估层** | Evaluator | 测试和评分 |
+| 层 | 节奏 | 自主度 | 停止条件 |
+|----|------|--------|----------|
+| Agent Coding Loop | 分钟 | **自动** | 代码跑通并产出 `metrics.json`；或 N 次重试耗尽 → 上报 |
+| Experiment Loop | 小时 | **批准后自动** | 已评估**且** Reviewer 判定 VALID / VALID_WITH_CAVEATS |
+| Hypothesis Loop | 天 | **人在环 (HITL)** | 人批准要跑的实验；假设被支持/证伪，或计划耗尽 |
+| Knowledge Loop | 周 | **人工策展** | 持续进行；高置信结论经人签署后晋升 |
 
-### 为什么需要分离？
+---
 
-模型无法可靠地评估自己的工作：
+## Agent 分工（6 个）
 
-- 把平庸输出称为"完成"
-- 跳过边缘情况和错误处理
-- 遗漏集成问题
-- 接受不完整的解决方案
+| Agent | 层 | 职责 |
+|-------|----|------|
+| `hypothesis-planner` | L3 | 错误分析 → 可证伪的候选假设排序 → 实验计划（只提议） |
+| `coding-agent` | L1 | 实现一个已批准的实验；按需 spawn 领域 specialist |
+| `runner` | L1/L2 | 启动 / 监控 / 重试 / 收集产物——无需手动 SSH |
+| `evaluator` | L2 | 指标、统计对比（相对 baseline 的 Δ、置信区间）、错误分析、报告 |
+| `reviewer` | L2 | **有效性关卡**——泄漏 / CV / 置信区间 / 种子 / 指标 → VALID 或 INVALID |
+| `knowledge` | L4 | 实验谱系 DAG + 经验知识库 |
 
-**解决方案**：分离生成和评估，委托给专家。
+由 `coding-agent` 派生的 specialist：`data-engineer`、`ml-engineer`、`data-analyst`。
+
+**为什么要分离：** 模型无法可靠地评判自己的产出——它会夸大平庸结果、跳过边界情况（在这里就是
+泄漏、弱 CV、挑种子）。让 `coding-agent` 与 `evaluator` / `reviewer` 分离，才能让结果可信。
+没有有效性判定，任何假设都不会被标记为“支持 (Supported)”。
+
+---
+
+## 核心产物（是知识，不只是代码）
+
+- `experiments/exp-NN/experiment.yaml`——实验对象（假设、数据集、特征、模型、CV、指标、种子、
+  `derived_from`）。
+- `experiments/leaderboard.md`——**经可信度把关**的结果排行榜。
+- `knowledge/lineage.md`——实验谱系 DAG（`derived_from` / `changed`）。
+- `knowledge/kb.md`——经验沉淀（观察 → 效果 → 置信度 → 证据实验号）。
 
 ---
 
 ## 快速开始
 
-### 安装
-
-```bash
-npx skills add https://github.com/fanlw0816/harness-creator --skill harness-creator
+```
+/ds-harness-creator [目标目录]
 ```
 
-### 使用
+### 一天的工作流
 
 ```
-/harness-creator [目标目录]
-```
+目标：把病毒清除模型的 Spearman 提升到 0.6
 
-### 示例会话
-
-```
-> /harness-creator ./my-game
-
-## 项目分析
-
-**路径:** ./my-game
-**类型:** Game Development (Unity)
-
-## 推荐配置
-
-核心 Agents:
-  Planner        - 产品规划
-  Generator      - 协调执行
-  Evaluator      - 评估实现
-  architect-lead - 架构决策
-
-Specialists:
-  [√] gameplay-dev    游戏逻辑、机制、AI
-  [√] graphics-dev    渲染、shader、特效
-  [√] audio-dev       音效、音乐系统
-  [√] ui-dev          游戏UI、HUD、菜单
-
-选项:
-  A) 使用推荐
-  B) 调整选择
-  C) 添加自定义 specialist
-
-> A
-
-Harness 已生成至 ./my-game/.claude/
+/hypothesis            → planner 提出 8 个候选实验（错误分析 + 预期收益）
+你批准                 → exp-2、exp-5、exp-7
+/new-experiment ×3     → 生成 experiment.yaml + 目录 + 排行榜条目
+coding-agent + runner  → 跑到出指标
+/evaluate-experiment   → 性能报告（相对 baseline 的 Δ、置信区间）
+/review-experiment     → “exp-5 有 CV 泄漏” → INVALID；exp-2、exp-7 → VALID
+/knowledge-update      → 更新谱系 DAG 与知识库
+                         （下午：planner 读取更新后的知识库，再提 3 个实验……）
 ```
 
 ---
 
-## 领域模板
+## Skills
 
-### 支持的领域
-
-| 领域 | Specialists |
-|------|-------------|
-| **Web Development** | frontend-dev, api-dev, database-dev, devops-dev |
-| **Game Development** | gameplay-dev, graphics-dev, audio-dev, ui-dev |
-| **Data Science** | data-engineer, ml-engineer, data-analyst |
-| **Mobile App** | ios-dev, android-dev, backend-dev |
-| **自定义** | 根据项目结构动态生成 |
-
-### 模板结构
-
-```
-domain-templates/
-├── web-development/
-│   ├── template.yaml
-│   └── specialists/
-│       ├── frontend-dev.yaml
-│       └── api-dev.yaml
-├── game-development/
-│   └── ...
-└── _dynamic/                    # 动态生成
-    ├── specialist-template.yaml
-    └── detection-rules.yaml
-```
-
-### 添加新领域
-
-1. 创建模板目录：`domain-templates/your-domain/`
-2. 定义 `template.yaml` 和检测规则
-3. 在 `specialists/*.yaml` 中添加专家定义
+`/hypothesis` · `/new-experiment` · `/run-experiment` · `/evaluate-experiment` ·
+`/review-experiment` · `/knowledge-update`——外加 base 的 `start` / `checkpoint` / `resume`
+用于长任务的上下文管理。
 
 ---
 
-## Sprint Contract
+## 滚动上线顺序（分层落地）
 
-### Contract 生命周期
+在上层自动化之前，先把验证器立起来——见
+`references/domain-templates/data-science/docs/rollout.md`。
 
-```
-1. PROPOSE     Generator 提议 contract（包含 specialist 分配）
-      |
-      v
-2. REVIEW      architect-lead 审核架构
-      |         Evaluator 审核可测试性
-      v
-3. NEGOTIATE   往返协商直到达成一致
-      |
-      v
-4. APPROVE     所有方签字确认
-      |
-      v
-5. IMPLEMENT   Generator 协调 specialists
-      |
-      v
-6. EVALUATE    Evaluator 按 contract 评分
-      |
-      v
-7. ITERATE     FAIL → 修复问题，重新评估
-```
-
-### Contract 结构
-
-```markdown
-# Sprint Contract: [功能名称]
-
-## Scope
-- What, In Scope, Out of Scope
-
-## Architecture Decision
-- Specialists Involved
-- Cross-Domain Boundaries
-
-## Testable Behaviors
-- [ ] B1.1: [行为] | Owner: [specialist]
-
-## Acceptance Criteria
-| ID | Criterion | Pass | Fail | Priority | Owner |
-
-## Responsibility Matrix
-| Criterion | Responsible | Fallback |
-```
+1. **L1 编码循环**——今天用 Claude Code 就能跑；先落实可复现规则。
+2. **L2 脚手架**——`experiment.yaml` + 排行榜 + `/new-experiment`、`/run-experiment`。
+3. **先验证器**——Evaluator + **Reviewer** 关卡（基石；先赢得信任再谈更多自动化）。
+4. **Runner 自动化**——无人值守的启动/监控/重试。
+5. **L3 假设规划**——agent 提议，人批准。
+6. **L4 知识 agent**——谱系 DAG + 经验沉淀。
 
 ---
 
-## 生成的 Harness 结构
+## 可借鉴的开源项目
 
-```
-<target-dir>/
-├── .claude/
-│   ├── settings.json
-│   ├── agents/
-│   │   ├── planner.md
-│   │   ├── generator.md          # + Agent 工具
-│   │   ├── evaluator.md
-│   │   ├── architect-lead.md
-│   │   └── [domain]-dev.md
-│   ├── skills/
-│   │   ├── start/
-│   │   ├── checkpoint/
-│   │   ├── resume/
-│   │   ├── sprint-contract/
-│   │   └── [domain-specific]/
-│   ├── hooks/
-│   ├── rules/
-│   ├── evaluation/
-│   └── docs/
-├── production/
-│   ├── session-state/
-│   └── session-logs/
-└── CLAUDE.md
-```
+配置：**Hydra**；追踪/排行榜：**MLflow**、**Weights & Biases**、**Aim**；搜索：**Optuna**、
+**Ray Tune**；数据/实验版本与谱系：**DVC**、**lakeFS**；流水线 DAG：**Metaflow**、**ZenML**、
+**Kedro**、**Snakemake/Nextflow**（对生物工艺场景友好）。Harness 是围绕这些工具的**工作流**，
+补上它们不提供的假设 / 审查 / 知识三层。映射见
+`references/domain-templates/data-science/docs/oss-references.md`。
 
 ---
 
-## 核心原则
+## 参考
 
-1. **Generator-Evaluator 分离**：绝不同一 agent
-2. **Sprint Contract First**：开工前先签"合同"
-3. **Domain Specialists**：Generator 委托，专家实现
-4. **Context Reset**：长任务用 handoff artifact 切换
-5. **Concrete Criteria**：主观判断 → 可评分标准
+- Andrew Ng，*The Batch*（2026-06-30）——构建软件的三层嵌套循环。
+- [Anthropic：Harness Design for Long-Running Apps](https://www.anthropic.com/engineering/harness-design-long-running-apps)
 
----
+## License
 
-## 参考架构
-
-```
-harness-creator/
-├── SKILL.md
-├── references/
-│   ├── base/
-│   │   ├── core/
-│   │   │   ├── agents/            # planner, generator, evaluator
-│   │   │   ├── skills/            # sprint-contract
-│   │   │   └── templates/
-│   │   ├── progress/              # start, checkpoint, resume
-│   │   ├── evaluator/             # evaluate-feature, evaluate-code
-│   │   ├── safety/                # hooks, rules
-│   │   └── settings/
-│   ├── brainstorm/
-│   ├── customizer/
-│   └── domain-templates/
-│       ├── web-development/
-│       ├── game-development/
-│       ├── data-science/
-│       └── _dynamic/
-```
-
----
-
-## 参考资料
-
-设计基于 [Anthropic: Harness Design for Long-Running Apps](https://www.anthropic.com/engineering/harness-design-long-running-apps)
-
----
-
-## 许可证
-
-MIT License - 详见 [LICENSE](LICENSE)
+MIT License，详见 [LICENSE](LICENSE)。

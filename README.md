@@ -1,260 +1,170 @@
-# Harness Creator
+# DS Harness Creator
 
 English | [中文](README_CN.md)
 
-> Generate a customized Claude Code harness framework with Fusion Architecture: GAN-inspired multi-agent system + Domain Specialists.
+> Generate a **Data Science Experiment Harness** (`.claude/`) for your DS/ML project — a
+> four-layer, experiment-driven agent framework where the durable asset is *experimental
+> knowledge* and the validator is a *scientific-validity review*, not a test suite.
 
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Claude Code](https://img.shields.io/badge/Claude%20Code-Compatible-purple.svg)](https://claude.ai)
 
 ---
 
-## What is Harness Creator?
+## Why a DS-specific harness?
 
-Harness Creator is a meta-framework that generates customized `.claude/` harness structures for AI-assisted software development. It implements Anthropic's best practices for long-running agent tasks with an enhanced Fusion Architecture.
+Andrew Ng's three nested loops (agentic coding · developer feedback · external feedback) come
+from **software engineering**, where the goal is *correct code* and the cheap, reliable
+validator is a **test suite**. A data scientist's goal is different — *knowledge discovery +
+model performance + defensible conclusions*. The bottleneck isn't writing code; it's
+**validating hypotheses**, and the validator isn't "tests pass" — a metric can be a mirage
+(data leakage, a lucky seed, the wrong cross-validation).
 
-### Key Features
-
-- **Fusion Architecture**: GAN-inspired core + Domain Specialists
-- **One-Click Customized Harness**: Auto-detect project type and domain
-- **Domain Templates**: Pre-defined templates for web, game, data science, etc.
-- **Dynamic Specialist Generation**: Support for any new domain
-- **Sprint Contract Mechanism**: Negotiate "done" criteria before implementation
-- **Context Reset Protocol**: Structured handoffs for long-running tasks
+So this harness reshapes three loops into **four**, and makes the validator a **scientific
+review** (leakage / CV design / confidence intervals / seed stability). The asset shifts from
+*code* to *experimental knowledge*.
 
 ---
 
-![Fusion Architecture](images/fusion-architecture.svg)
+## The four layers
 
-### Three Layers
+```
+Business Goal
+   │
+   ▼
+Hypothesis Loop (days)      ← human + agent; agent proposes, human approves what runs
+   │
+   ▼
+Experiment Loop (hours)     ← auto on approved experiments; gated by a validity review
+   │
+   ▼
+Agent Coding Loop (minutes) ← fully automatic (write → run → fix → metrics)
+   │
+   ▼
+Knowledge Loop (weeks)      ← lineage DAG + lessons learned; the memory feeding hypotheses
+```
 
-| Layer | Agents | Responsibility |
-|-------|--------|----------------|
-| **Decision** | Planner, architect-lead | Product & Architecture decisions |
-| **Execution** | Generator, [domain]-dev | Implement features |
-| **Evaluation** | Evaluator | Test and grade implementation |
+| Layer | Cadence | Autonomy | Stop condition |
+|-------|---------|----------|----------------|
+| Agent Coding Loop | minutes | **Auto** | Code runs & `metrics.json` emitted; or N retries → escalate |
+| Experiment Loop | hours | **Auto on approval** | Evaluated **and** Reviewer verdict VALID/VALID_WITH_CAVEATS |
+| Hypothesis Loop | days | **Human-in-the-loop** | Human approves experiments; hypothesis Supported/Refuted or plan exhausted |
+| Knowledge Loop | weeks | **Human-curated** | Continuous; lessons promoted on sign-off |
 
-### Why Separation Matters
+---
 
-Models cannot reliably evaluate their own work. When a single agent both builds and reviews:
+## The agents
 
-- Praises mediocre output as "complete"
-- Skips edge cases and error handling
-- Misses integration issues
-- Accepts incomplete solutions
+| Agent | Layer | Role |
+|-------|-------|------|
+| `hypothesis-planner` | L3 | Error analysis → ranked falsifiable hypotheses → experiment plan (proposes only) |
+| `coding-agent` | L1 | Implements one approved experiment; spawns DS specialists |
+| `runner` | L1/L2 | Launch / monitor / retry / collect — no manual SSH |
+| `evaluator` | L2 | Metrics, statistical comparison (Δ vs baseline, CIs), error analysis, report |
+| `reviewer` | L2 | **Validity gate** — leakage / CV / CI / seed / metric → VALID or INVALID |
+| `knowledge` | L4 | Lineage DAG + knowledge base of lessons learned |
 
-**The solution**: Separate generation and evaluation, delegate to specialists.
+Specialists (spawned by `coding-agent`): `data-engineer`, `ml-engineer`, `data-analyst`.
+
+**Why separation matters:** models cannot reliably grade their own work — they praise
+mediocre output and skip edge cases (here: leakage, weak CV, cherry-picked seeds). Keeping the
+`coding-agent` separate from the `evaluator` and `reviewer` is what makes results trustworthy.
+Nothing is marked `Supported` without a validity verdict.
+
+---
+
+## The core artifacts (knowledge, not just code)
+
+- `experiments/exp-NN/experiment.yaml` — the experiment object (hypothesis, dataset, features,
+  model, CV, metric, seed, `derived_from`).
+- `experiments/leaderboard.md` — ranked, **trust-gated** results.
+- `knowledge/lineage.md` — the experiment DAG (`derived_from` / `changed`).
+- `knowledge/kb.md` — lessons learned (observation → effect → confidence → evidence ids).
 
 ---
 
 ## Quick Start
 
-### Installation
-
-```bash
-npx skills add https://github.com/fanlw0816/harness-creator --skill harness-creator
+```
+/ds-harness-creator [target-directory]
 ```
 
-### Usage
+### A day in the harness
 
 ```
-/harness-creator [target-directory]
-```
+Goal: raise Spearman on virus clearance to 0.6
 
-### Example Session
-
-```
-> /harness-creator ./my-game
-
-## Project Analysis
-
-**Path:** ./my-game
-**Type:** Game Development (Unity detected)
-
-## Recommended Configuration
-
-Core Agents:
-  Planner        - Product planning
-  Generator      - Coordinate execution
-  Evaluator      - Quality assessment
-  architect-lead - Architecture decisions
-
-Specialists:
-  [√] gameplay-dev    Game logic, mechanics, AI
-  [√] graphics-dev    Rendering, shaders, effects
-  [√] audio-dev       Sound system, music
-  [√] ui-dev          Game UI, HUD, menus
-
-Options:
-  A) Use recommended
-  B) Adjust selection
-  C) Add custom specialist
-
-> A
-
-Harness generated at ./my-game/.claude/
+/hypothesis          → planner proposes 8 experiments (error analysis + expected gain)
+you approve          → exp-2, exp-5, exp-7
+/new-experiment ×3   → scaffolds experiment.yaml + dirs + leaderboard rows
+coding-agent + runner→ run to metrics
+/evaluate-experiment → performance reports (Δ vs baseline, confidence intervals)
+/review-experiment   → "exp-5 has CV leakage" → INVALID; exp-2, exp-7 → VALID
+/knowledge-update    → lineage DAG + knowledge base updated
+                       (afternoon: planner reads the updated KB, proposes 3 more…)
 ```
 
 ---
 
-## Domain Templates
+## Skills
 
-### Supported Domains
-
-| Domain | Specialists |
-|--------|-------------|
-| **Web Development** | frontend-dev, api-dev, database-dev, devops-dev |
-| **Game Development** | gameplay-dev, graphics-dev, audio-dev, ui-dev |
-| **Data Science** | data-engineer, ml-engineer, data-analyst |
-| **Mobile App** | ios-dev, android-dev, backend-dev |
-| **Custom** | Dynamically generated based on project structure |
-
-### Template Structure
-
-```
-domain-templates/
-├── web-development/
-│   ├── template.yaml
-│   └── specialists/
-│       ├── frontend-dev.yaml
-│       └── api-dev.yaml
-├── game-development/
-│   └── ...
-└── _dynamic/                    # Dynamic generation
-    ├── specialist-template.yaml
-    └── detection-rules.yaml
-```
-
-### Adding New Domains
-
-1. Create template directory: `domain-templates/your-domain/`
-2. Define `template.yaml` with detection rules
-3. Add specialist definitions in `specialists/*.yaml`
+`/hypothesis` · `/new-experiment` · `/run-experiment` · `/evaluate-experiment` ·
+`/review-experiment` · `/knowledge-update` — plus base `start` / `checkpoint` / `resume` for
+context management across long runs.
 
 ---
 
-## Sprint Contract
+## Adoption order (roll out in layers)
 
-### The Contract Lifecycle
+Stand up the validator before automating on top of it — see
+`references/domain-templates/data-science/docs/rollout.md`.
 
-```
-1. PROPOSE     Generator proposes contract (with specialist assignments)
-      |
-      v
-2. REVIEW      architect-lead reviews architecture
-      |         Evaluator reviews testability
-      v
-3. NEGOTIATE   Back-and-forth until agreement
-      |
-      v
-4. APPROVE     All parties sign off
-      |
-      v
-5. IMPLEMENT   Generator coordinates specialists
-      |
-      v
-6. EVALUATE    Evaluator grades against contract
-      |
-      v
-7. ITERATE     If FAIL: fix issues, re-evaluate
-```
-
-### Contract Structure
-
-```markdown
-# Sprint Contract: [Feature Name]
-
-## Scope
-- What, In Scope, Out of Scope
-
-## Architecture Decision
-- Specialists Involved
-- Cross-Domain Boundaries
-
-## Testable Behaviors
-- [ ] B1.1: [Behavior] | Owner: [specialist]
-
-## Acceptance Criteria
-| ID | Criterion | Pass | Fail | Priority | Owner |
-
-## Responsibility Matrix
-| Criterion | Responsible | Fallback |
-```
+1. **L1 coding loop** — already works with Claude Code; adopt the reproducibility rules.
+2. **L2 scaffolding** — `experiment.yaml` + leaderboard + `/new-experiment`, `/run-experiment`.
+3. **Validator first** — Evaluator + **Reviewer** gate (the keystone; buy trust before more automation).
+4. **Runner automation** — unattended launch/monitor/retry.
+5. **L3 hypothesis planner** — agent proposes, human approves.
+6. **L4 knowledge agent** — lineage DAG + lessons learned.
 
 ---
 
-## Generated Harness Structure
+## Open-source tools to borrow from
 
-```
-<target-dir>/
-├── .claude/
-│   ├── settings.json
-│   ├── agents/
-│   │   ├── planner.md
-│   │   ├── generator.md          # + Agent tool
-│   │   ├── evaluator.md
-│   │   ├── architect-lead.md
-│   │   └── [domain]-dev.md
-│   ├── skills/
-│   │   ├── start/
-│   │   ├── checkpoint/
-│   │   ├── resume/
-│   │   ├── sprint-contract/
-│   │   └── [domain-specific]/
-│   ├── hooks/
-│   ├── rules/
-│   ├── evaluation/
-│   └── docs/
-├── production/
-│   ├── session-state/
-│   └── session-logs/
-└── CLAUDE.md
-```
+Config: **Hydra** · Tracking/leaderboard: **MLflow**, **Weights & Biases**, **Aim** ·
+Search: **Optuna**, **Ray Tune** · Data/experiment versioning & lineage: **DVC**, **lakeFS** ·
+Pipeline DAGs: **Metaflow**, **ZenML**, **Kedro**, **Snakemake/Nextflow** (bioprocess-friendly).
+The harness is the workflow *around* these tools, adding the Hypothesis / Reviewer / Knowledge
+layers they don't provide. Mapping: `references/domain-templates/data-science/docs/oss-references.md`.
 
 ---
 
-## Key Principles
-
-1. **Generator-Evaluator Separation**: Never the same agent
-2. **Sprint Contract First**: Negotiate "done" before building
-3. **Domain Specialists**: Delegated by Generator, specialized implementation
-4. **Context Reset**: Use handoff artifacts for long tasks
-5. **Concrete Criteria**: Convert subjective to gradable
-
----
-
-## Reference Architecture
+## Repository layout
 
 ```
-harness-creator/
-├── SKILL.md
+ds-harness-creator/
+├── SKILL.md                        # the /ds-harness-creator generator
 ├── references/
-│   ├── base/
-│   │   ├── core/
-│   │   │   ├── agents/            # planner, generator, evaluator
-│   │   │   ├── skills/            # sprint-contract
-│   │   │   └── templates/
-│   │   ├── progress/              # start, checkpoint, resume
-│   │   ├── evaluator/             # evaluate-feature, evaluate-code
-│   │   ├── safety/                # hooks, rules
-│   │   └── settings/
-│   ├── brainstorm/
-│   ├── customizer/
+│   ├── base/                       # reusable core: planner/generator/evaluator, progress, safety, settings
+│   ├── brainstorm/                 # 0→1 project discovery flow
+│   ├── customizer/                 # generator prompts (agents/skills/rules/…)
 │   └── domain-templates/
-│       ├── web-development/
-│       ├── game-development/
-│       ├── data-science/
-│       └── _dynamic/
+│       ├── data-science/           # ← the Experiment Harness
+│       │   ├── agents/             # hypothesis-planner, coding-agent, runner, evaluator, reviewer, knowledge
+│       │   ├── skills/             # hypothesis, new-experiment, run/evaluate/review-experiment, knowledge-update
+│       │   ├── specialists/        # data-engineer, ml-engineer, data-analyst, mlops-dev
+│       │   ├── rules/ · evaluation/ · templates/ · docs/
+│       │   └── template.yaml
+│       └── _dynamic/               # inference rules for unfamiliar DS layouts
+└── tests/
 ```
 
 ---
 
 ## Reference
 
-Design based on [Anthropic: Harness Design for Long-Running Apps](https://www.anthropic.com/engineering/harness-design-long-running-apps)
-
----
+- Andrew Ng, *The Batch* (Jun 30, 2026) — three nested loops for building software.
+- [Anthropic: Harness Design for Long-Running Apps](https://www.anthropic.com/engineering/harness-design-long-running-apps)
 
 ## License
 
-MIT License - See [LICENSE](LICENSE) for details.
+MIT License — see [LICENSE](LICENSE).

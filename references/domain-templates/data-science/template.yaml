@@ -1,9 +1,13 @@
-# Data Science Domain Template Configuration
+# Data Science Domain Template — the Experiment Harness
+#
+# A four-layer, experiment-driven harness. The durable asset is experimental knowledge, not
+# code; the cheap/reliable validator is a scientific-validity review, not a test suite.
+# See docs/experiment-harness.md.
 
 template:
   name: data-science
-  version: 1.0.0
-  description: "Data science and ML development with Python/Jupyter/PyTorch"
+  version: 2.0.0
+  description: "DS Experiment Harness: hypothesis -> experiment -> coding loops + knowledge base"
   author: Harness Creator
 
   # Detection rules for auto-matching
@@ -13,8 +17,10 @@ template:
       - "pyproject.toml"
       - "requirements.txt"
       - "setup.py"
+      - "experiment.yaml"
     directories:
       - "notebooks/"
+      - "experiments/"
       - "src/ml/"
       - "src/models/"
       - "pipelines/"
@@ -26,22 +32,66 @@ template:
       - "pandas"
       - "numpy"
       - "jupyter"
+      - "mlflow"
+      - "optuna"
+      - "hydra-core"
     keywords:
       - "machine-learning"
       - "data-science"
-      - "ml"
-      - "ai"
+      - "experiment"
+      - "hypothesis"
       - "model"
       - "training"
 
-  # Core agents (fixed)
-  core_agents:
-    - planner
-    - generator
-    - evaluator
-    - architect-lead
+  # The four loops (see docs/experiment-harness.md)
+  layers:
+    - id: L1
+      name: Agent Coding Loop
+      cadence: minutes
+      autonomy: auto
+      agents: [coding-agent, runner]
+      stop: "Code runs and metrics.json emitted; else N retries exhausted -> escalate"
+    - id: L2
+      name: Experiment Loop
+      cadence: hours
+      autonomy: auto_on_approval
+      agents: [evaluator, reviewer]
+      stop: "Run evaluated AND reviewer verdict VALID/VALID_WITH_CAVEATS"
+    - id: L3
+      name: Hypothesis Loop
+      cadence: days
+      autonomy: human_in_the_loop
+      agents: [hypothesis-planner]
+      stop: "Human approves experiments to run; hypothesis Supported/Refuted or plan exhausted"
+    - id: L4
+      name: Knowledge Loop
+      cadence: weeks
+      autonomy: human_curated
+      agents: [knowledge]
+      stop: "Continuous; lessons promoted to KB on human sign-off"
 
-  # Domain specialists
+  # Agents (6)
+  agents:
+    - name: hypothesis-planner
+      source: ./agents/hypothesis-planner.md
+      layer: L3
+    - name: coding-agent
+      source: ./agents/coding-agent.md
+      layer: L1
+    - name: runner
+      source: ./agents/runner.md
+      layer: L1
+    - name: evaluator
+      source: ./agents/evaluator.md
+      layer: L2
+    - name: reviewer
+      source: ./agents/reviewer.md
+      layer: L2
+    - name: knowledge
+      source: ./agents/knowledge.md
+      layer: L4
+
+  # Domain specialists (spawned by coding-agent within an approved experiment)
   specialists:
     - name: data-engineer
       source: ./specialists/data-engineer.yaml
@@ -54,39 +104,89 @@ template:
       default: true
     - name: mlops-dev
       source: ./specialists/mlops-dev.yaml
-      default: false  # Optional
+      default: false  # deployment/serving — out of the core experiment loop
 
-  # Domain-specific skills
+  # Experiment-lifecycle skills (one per loop stage) + reuse base progress skills
   skills:
-    - name: experiment-tracking
-      description: "ML experiment tracking and versioning"
-    - name: data-validation
-      description: "Data quality validation pipeline"
-    - name: model-deployment
-      description: "Model deployment workflow"
+    - name: hypothesis
+      source: ./skills/hypothesis/SKILL.md
+      description: "L3: error analysis -> ranked hypotheses -> experiment plan"
+    - name: new-experiment
+      source: ./skills/new-experiment/SKILL.md
+      description: "L2: scaffold experiment.yaml + dir + leaderboard/lineage registration"
+    - name: run-experiment
+      source: ./skills/run-experiment/SKILL.md
+      description: "L1/L2: launch, monitor, retry, collect outputs"
+    - name: evaluate-experiment
+      source: ./skills/evaluate-experiment/SKILL.md
+      description: "L2: metrics, CIs, error analysis, performance report"
+    - name: review-experiment
+      source: ./skills/review-experiment/SKILL.md
+      description: "L2: validity gate — leakage/CV/CI/seed -> verdict"
+    - name: knowledge-update
+      source: ./skills/knowledge-update/SKILL.md
+      description: "L4: update lineage DAG + knowledge base"
+    - name: start
+      source: ../../base/progress/skills/start/SKILL.md
+      description: "Session start / context management"
+    - name: checkpoint
+      source: ../../base/progress/skills/checkpoint/SKILL.md
+      description: "Checkpoint long-running experiments"
+    - name: resume
+      source: ../../base/progress/skills/resume/SKILL.md
+      description: "Resume after context reset"
 
   # Domain-specific rules
   rules:
-    - name: ml-code
-      scope: "src/ml/**|src/models/**"
-      file: ./rules/ml-code.md
+    - name: experiment-code
+      scope: "src/ml/**|experiments/**"
+      file: ./rules/experiment-code.md
     - name: data-code
-      scope: "pipelines/**|data/**"
+      scope: "src/data/**|pipelines/**|data/**"
       file: ./rules/data-code.md
     - name: notebook-code
       scope: "notebooks/**"
       file: ./rules/notebook-code.md
 
-  # Domain-specific evaluation
+  # Evaluation criteria
   evaluation:
     - name: model-criteria
-      description: "ML model quality evaluation"
+      description: "Model quality evaluation (evaluator)"
       file: ./evaluation/model-criteria.md
     - name: pipeline-criteria
-      description: "Data pipeline evaluation"
+      description: "Data pipeline evaluation (evaluator)"
       file: ./evaluation/pipeline-criteria.md
+    - name: experiment-validity-criteria
+      description: "Scientific validity rubric (reviewer gate)"
+      file: ./evaluation/experiment-validity-criteria.md
 
-  # Project structure
+  # Templates (artifacts the harness produces)
+  templates:
+    - name: experiment
+      file: ./templates/experiment.yaml
+    - name: experiment-report
+      file: ./templates/experiment-report.md
+    - name: review-checklist
+      file: ./templates/review-checklist.md
+    - name: leaderboard
+      file: ./templates/leaderboard.md
+    - name: experiment-lineage
+      file: ./templates/experiment-lineage.md
+    - name: hypothesis-plan
+      file: ./templates/hypothesis-plan.md
+    - name: knowledge-entry
+      file: ./templates/knowledge-entry.md
+
+  # Docs
+  docs:
+    - name: experiment-harness
+      file: ./docs/experiment-harness.md
+    - name: oss-references
+      file: ./docs/oss-references.md
+    - name: rollout
+      file: ./docs/rollout.md
+
+  # Project structure created in the target repo
   structure:
     directories:
       - src/ml/models
@@ -95,18 +195,24 @@ template:
       - src/data/pipelines
       - src/data/validation
       - notebooks
-      - experiments
+      - experiments            # exp-NN/ dirs, hypothesis-plan.md, leaderboard.md
+      - knowledge              # lineage.md, kb.md
       - models/checkpoints
-      - data/raw
+      - data/raw               # immutable
       - data/processed
+    files:
+      - experiments/leaderboard.md
+      - knowledge/lineage.md
+      - knowledge/kb.md
 
   # Integration points
   integration:
     events:
-      - ModelTrainedEvent
-      - DataValidatedEvent
-      - PipelineCompletedEvent
+      - ExperimentRunCompletedEvent
+      - EvaluationReadyEvent
+      - ReviewVerdictEvent
+      - KnowledgeUpdatedEvent
     interfaces:
-      - IModel
-      - IPipeline
-      - IDataSource
+      - IExperiment
+      - IEvaluator
+      - IReviewer

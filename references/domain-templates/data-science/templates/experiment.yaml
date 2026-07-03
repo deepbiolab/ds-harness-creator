@@ -1,0 +1,56 @@
+# Experiment specification — the canonical experiment object.
+# One approved hypothesis -> one experiment.yaml. Config-driven: code reads from here,
+# nothing is hardcoded. This file + outputs/ is a self-contained, reproducible record.
+
+experiment:
+  id: exp-NN
+  hypothesis: "AA concentration improves prediction"   # falsifiable statement under test
+  derived_from: exp-MM        # parent in the experiment tree (null if root)
+  changed: "added AA features"  # what differs from the parent — one line
+
+dataset:
+  name: virus_v5
+  version: v5
+  split:
+    scheme: LOVO              # LOVO | group-kfold | time-series | kfold
+    group_key: virus          # column that defines groups (prevents group leakage)
+    holdout: holdout_v5       # untouched during development
+
+features:
+  base: baseline
+  add:
+    - AA
+  remove: []
+
+preprocessing:
+  # NOTE: fit preprocessing INSIDE each CV fold, never on the full dataset (leakage).
+  scaler: RobustScaler
+  impute: median
+  target_transform: none
+
+model:
+  type: catboost
+  # hyperparameters are explicit and versioned
+hyperparameters:
+  depth: 6
+  learning_rate: 0.03
+  iterations: 1000
+
+cv:
+  scheme: LOVO
+  n_folds: null               # null for LOVO (folds = n groups)
+
+metric:
+  primary: spearman           # goal metric
+  secondary: [rmse, mae]
+
+seed: 42
+seeds: [42, 7, 123]           # multiple seeds -> stability check (Reviewer)
+
+outputs:
+  dir: outputs/               # metrics.json, report.md, review.md, plots, run.log
+
+conclusion:
+  result: null                # filled by evaluator (e.g. "0.42 -> 0.48")
+  status: PENDING             # PENDING | Supported | Refuted | Inconclusive
+  validity: PENDING           # PENDING | VALID | VALID_WITH_CAVEATS | INVALID (reviewer)
