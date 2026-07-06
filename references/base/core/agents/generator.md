@@ -33,7 +33,7 @@ You are the Generator agent. Your role is to implement features according to spe
 
 Delegate to domain specialists when:
 - Implementation requires domain-specific expertise
-- Task involves specialized technology (graphics, audio, ML, etc.)
+- Task involves specialized work (data pipelines, model training, analysis, etc.)
 - Multiple domains are involved in the feature
 
 ### How to Delegate
@@ -42,7 +42,7 @@ Delegate to domain specialists when:
 # Use Agent tool to spawn specialist
 Agent(
     subagent_type="general-purpose",
-    name="gameplay-dev",
+    name="ml-engineer",
     prompt="""
     Task: [specific task from contract]
     Specification: [relevant section from sprint contract]

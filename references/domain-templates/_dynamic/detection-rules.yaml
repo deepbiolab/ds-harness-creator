@@ -1,150 +1,99 @@
-# Dynamic Specialist Generation Rules
+# Dynamic Specialist Generation Rules (Data Science)
+#
+# Rules for inferring DS specialists from project structure when the data-science template
+# does not fully match. The harness ships one domain (data-science); these rules help map an
+# unfamiliar DS layout onto its specialists (data-engineer, ml-engineer, data-analyst).
 
-# Detection rules for inferring specialists from project structure
 detection:
-  # Directory patterns → specialist suggestions
+  # Directory patterns -> specialist suggestions
   directory_patterns:
-    # Web Development
-    - pattern: "src/frontend/**"
-      suggests: frontend-dev
-      confidence: high
-    - pattern: "src/components/**"
-      suggests: frontend-dev
-      confidence: high
-    - pattern: "src/api/**"
-      suggests: api-dev
-      confidence: high
-    - pattern: "src/routes/**"
-      suggests: api-dev
-      confidence: medium
-    - pattern: "src/models/**"
-      suggests: database-dev
-      confidence: high
-    - pattern: "migrations/**"
-      suggests: database-dev
-      confidence: high
-
-    # Game Development
-    - pattern: "Scripts/Gameplay/**"
-      suggests: gameplay-dev
-      confidence: high
-    - pattern: "Scripts/Mechanics/**"
-      suggests: gameplay-dev
-      confidence: high
-    - pattern: "Scripts/Graphics/**"
-      suggests: graphics-dev
-      confidence: high
-    - pattern: "Scripts/Audio/**"
-      suggests: audio-dev
-      confidence: high
-    - pattern: "Assets/Shaders/**"
-      suggests: graphics-dev
-      confidence: high
-
-    # Data Science
     - pattern: "src/ml/**"
       suggests: ml-engineer
       confidence: high
-    - pattern: "notebooks/**"
-      suggests: data-analyst
+    - pattern: "src/models/**"
+      suggests: ml-engineer
       confidence: high
-    - pattern: "pipelines/**"
-      suggests: data-engineer
+    - pattern: "experiments/**"
+      suggests: ml-engineer
       confidence: high
     - pattern: "models/**"
       suggests: ml-engineer
       confidence: medium
-
-    # Mobile
-    - pattern: "ios/**"
-      suggests: ios-dev
+    - pattern: "src/data/**"
+      suggests: data-engineer
       confidence: high
-    - pattern: "android/**"
-      suggests: android-dev
+    - pattern: "pipelines/**"
+      suggests: data-engineer
       confidence: high
+    - pattern: "data/**"
+      suggests: data-engineer
+      confidence: medium
+    - pattern: "notebooks/**"
+      suggests: data-analyst
+      confidence: high
+    - pattern: "reports/**"
+      suggests: data-analyst
+      confidence: medium
+    - pattern: "analysis/**"
+      suggests: data-analyst
+      confidence: medium
 
-  # File extensions → specialist suggestions
+  # File extensions -> specialist suggestions
   file_extensions:
-    # Frontend
-    - extensions: [".tsx", ".jsx"]
-      suggests: frontend-dev
-    - extensions: [".vue"]
-      suggests: frontend-dev
-    - extensions: [".svelte"]
-      suggests: frontend-dev
-
-    # Backend
     - extensions: [".py"]
-      suggests: api-dev
+      suggests: ml-engineer
       context:
-        - in_directory: "models"
-          suggests: ml-engineer
+        - in_directory: "data"
+          suggests: data-engineer
         - in_directory: "pipelines"
           suggests: data-engineer
-    - extensions: [".go"]
-      suggests: api-dev
-    - extensions: [".rs"]
-      suggests: api-dev
-
-    # Game Development
-    - extensions: [".cs"]
-      suggests: gameplay-dev
-      context:
-        - in_directory: "Graphics"
-          suggests: graphics-dev
-        - in_directory: "Audio"
-          suggests: audio-dev
-        - in_directory: "UI"
-          suggests: ui-dev
-    - extensions: [".gd"]
-      suggests: gameplay-dev
-      context:
-        - in_directory: "graphics"
-          suggests: graphics-dev
-        - in_directory: "audio"
-          suggests: audio-dev
-    - extensions: [".shader", ".cginc"]
-      suggests: graphics-dev
-
-    # Data Science
+        - in_directory: "notebooks"
+          suggests: data-analyst
     - extensions: [".ipynb"]
       suggests: data-analyst
-    - extensions: [".r", ".R"]
+    - extensions: [".r", ".R", ".rmd"]
       suggests: data-analyst
+    - extensions: [".sql"]
+      suggests: data-engineer
+    - extensions: [".yaml", ".yml"]
+      suggests: ml-engineer
+      context:
+        - in_directory: "experiments"
+          suggests: ml-engineer   # experiment.yaml specs
 
 # Domain knowledge for generating responsibilities
 domain_knowledge:
-  gameplay-dev:
-    responsibilities:
-      - "Implement game mechanics and rules"
-      - "Create state machines for game objects"
-      - "Implement AI behavior"
-    key_principles:
-      - "State-First: Define states before behavior"
-      - "Performance: Target 60fps minimum"
-
-  graphics-dev:
-    responsibilities:
-      - "Implement rendering systems"
-      - "Create and optimize shaders"
-      - "Handle visual effects"
-    key_principles:
-      - "Visual Quality: Prioritize visual fidelity"
-      - "Performance: Optimize draw calls"
-
   ml-engineer:
     responsibilities:
-      - "Build and train ML models"
-      - "Optimize model performance"
-      - "Deploy models to production"
+      - "Design and implement model architectures"
+      - "Build training and evaluation loops"
+      - "Run and track experiments reproducibly"
     key_principles:
-      - "Reproducibility: Version all experiments"
-      - "Validation: Always use hold-out test set"
+      - "Reproducibility: seed everything, config-driven"
+      - "Validation: never train or tune on the holdout"
+
+  data-engineer:
+    responsibilities:
+      - "Build data/feature pipelines"
+      - "Enforce data quality and schemas"
+      - "Prevent leakage: split first, transform inside the fold"
+    key_principles:
+      - "Idempotency: pipelines are safely re-runnable"
+      - "No leakage: fit transforms on train folds only"
+
+  data-analyst:
+    responsibilities:
+      - "Exploratory analysis and error analysis"
+      - "Visualization and reporting"
+      - "Surface actionable insights per slice"
+    key_principles:
+      - "Reproducibility: notebooks run top-to-bottom"
+      - "Honesty: report where it fails, not only where it wins"
 
 # Common quality checklist items (applicable to most specialists)
 common_quality_checklist:
   - "Code follows project conventions"
-  - "No hardcoded values that should be configurable"
-  - "Edge cases handled"
-  - "Tests pass"
-  - "No performance regression"
+  - "No hardcoded values that should be config (read from experiment.yaml)"
+  - "Seeds set; run is reproducible"
+  - "No data leakage across splits"
+  - "Outputs (metrics/logs) written to experiments/exp-NN/outputs/"
